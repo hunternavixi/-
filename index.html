@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SENTINEL — Enterprise Data Governance Platform. Unified classification, DLP, access control, compliance, risk assessment, and lifecycle management.">
+  <meta name="theme-color" content="#0a0e27">
+  <meta name="color-scheme" content="dark">
+  <title>SENTINEL | Enterprise Data Governance</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- ====================================================
+         SIDEBAR
+         ==================================================== -->
+    <aside class="sidebar" role="navigation" aria-label="Main navigation">
+
+      <!-- Logo -->
+      <div class="sidebar-logo">
+        <span class="logo-icon" aria-hidden="true"></span>
+        <div>
+          <h1 class="logo-title">SENTINEL</h1>
+          <p class="logo-subtitle">Enterprise Data Governance</p>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="sidebar-nav">
+        <a class="nav-item active" data-section="dashboard" href="#dashboard" role="link" aria-current="page">
+          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-text">Dashboard</span>
+        </a>
+        <a class="nav-item" data-section="classification" href="#classification" role="link">
+          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-text">Classification</span>
+        </a>
+        <a class="nav-item" data-section="dlp" href="#dlp" role="link">
+          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-text">DLP Policies</span>
+        </a>
+        <a class="nav-item" data-section="access" href="#access" role="link">
+          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-text">Access Control</span>
+        </a>
+        <a class="nav-item" data-section="compliance" href="#compliance" role="link">
+          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-text">Compliance</span>
+        </a>
+        <a class="nav-item" data-section="risk" href="#risk" role="link">
+          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-text">Risk Assessment</span>
+        </a>
+        <a class="nav-item" data-section="lifecycle" href="#lifecycle" role="link">
+          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-text">Lifecycle</span>
+        </a>
+      </nav>
+
+      <!-- Footer -->
+      <div class="sidebar-footer">
+        <p>SENTINEL v1.0</p>
+        <p>&copy; 2025 Enterprise Security</p>
+      </div>
+
+    </aside>
+
+    <!-- ====================================================
+         MAIN CONTENT
+         ==================================================== -->
+    <main class="main-content" role="main">
+
+      <!-- ================================================
+           SECTION 1 — DASHBOARD
+           ================================================ -->
+      <section id="dashboard" class="section active" aria-label="Executive Dashboard">
+
+        <div class="section-header">
+          <h2>Executive Dashboard</h2>
+          <p class="section-subtitle">Enterprise Data Governance Overview</p>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid" id="dashboard-kpis"></div>
+
+        <!-- Charts Row 1 -->
+        <div class="grid-2 mt-lg">
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Data Classification Distribution</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-classification-donut" aria-label="Donut chart showing data classification distribution"></canvas>
+            </div>
+          </div>
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Data by Type</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-data-types" aria-label="Bar chart showing data distribution by file type"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="grid-2 mt-lg">
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Violation Trends (12 Months)</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-violations-trend" aria-label="Line chart showing 12-month violation trends"></canvas>
+            </div>
+          </div>
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Department Risk Heatmap</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-dept-heatmap" aria-label="Heatmap showing risk levels by department"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity Feed -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>Recent Activity</h3>
+          </div>
+          <div class="card-body">
+            <div class="activity-feed" id="activity-feed" role="log" aria-label="Recent governance activity"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================
+           SECTION 2 — CLASSIFICATION
+           ================================================ -->
+      <section id="classification" class="section" aria-label="Data Classification Engine">
+
+        <div class="section-header">
+          <h2>Data Classification Engine</h2>
+          <p class="section-subtitle">4-Tier Classification Taxonomy &amp; Auto-Classifier</p>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid" id="classification-kpis"></div>
+
+        <!-- Classifier + Distribution -->
+        <div class="grid-2 mt-lg">
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Auto-Classification Simulator</h3>
+            </div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label" for="classify-input">Paste document text to classify:</label>
+                <textarea id="classify-input" class="form-input" rows="6" placeholder="Enter or paste text content here... (e.g., 'Bu belge müşteri TCKN bilgilerini içermektedir: 12345678901')" aria-describedby="classify-help"></textarea>
+                <span id="classify-help" class="text-sm" style="color: var(--text-tertiary);">Supports TR/EN text with PII pattern detection.</span>
+              </div>
+              <button id="classify-btn" class="btn btn--primary mt-md" aria-label="Analyze and classify document text">Analyze &amp; Classify</button>
+              <div id="classify-result" class="mt-md" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Classification Distribution</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-class-dist" aria-label="Chart showing classification distribution"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Document Inventory -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>Document Inventory</h3>
+            <div class="search-bar">
+              <input type="text" id="doc-search" class="form-input" placeholder="Search documents..." aria-label="Search document inventory">
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="doc-table-container" role="region" aria-label="Document inventory table"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================
+           SECTION 3 — DLP
+           ================================================ -->
+      <section id="dlp" class="section" aria-label="DLP Policy Manager">
+
+        <div class="section-header">
+          <h2>DLP Policy Manager</h2>
+          <p class="section-subtitle">Data Loss Prevention — Endpoint, Network &amp; Cloud</p>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid" id="dlp-kpis"></div>
+
+        <!-- Charts -->
+        <div class="grid-2 mt-lg">
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Policy Effectiveness</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-dlp-effectiveness" aria-label="Chart showing DLP policy effectiveness"></canvas>
+            </div>
+          </div>
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Violations by Type</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-dlp-violations" aria-label="Chart showing violations by type"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Policy Library -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>DLP Policy Library</h3>
+            <button id="add-policy-btn" class="btn btn--primary btn--sm" aria-label="Add new DLP policy">+ Add Policy</button>
+          </div>
+          <div class="card-body">
+            <div id="dlp-policies-container" role="list" aria-label="DLP policy library"></div>
+          </div>
+        </div>
+
+        <!-- Violations Log -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>Recent Violations</h3>
+          </div>
+          <div class="card-body">
+            <div id="dlp-violations-log" role="log" aria-label="Recent DLP violations"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================
+           SECTION 4 — ACCESS CONTROL
+           ================================================ -->
+      <section id="access" class="section" aria-label="Access Control Matrix">
+
+        <div class="section-header">
+          <h2>Access Control Matrix</h2>
+          <p class="section-subtitle">Role-Based Access Control (RBAC) &amp; Privilege Analysis</p>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid" id="access-kpis"></div>
+
+        <!-- RBAC Matrix -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>RBAC Permission Matrix</h3>
+          </div>
+          <div class="card-body">
+            <div id="access-matrix-container" role="table" aria-label="Role-Based Access Control permission matrix"></div>
+          </div>
+        </div>
+
+        <!-- Users + Privilege -->
+        <div class="grid-2 mt-lg">
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Users by Role</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-users-by-role" aria-label="Bar chart showing users by role"></canvas>
+            </div>
+          </div>
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Privilege Analysis</h3>
+            </div>
+            <div class="card-body">
+              <div id="privilege-analysis" role="list" aria-label="Privilege analysis summary"></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================
+           SECTION 5 — COMPLIANCE
+           ================================================ -->
+      <section id="compliance" class="section" aria-label="Compliance Center">
+
+        <div class="section-header">
+          <h2>Compliance Center</h2>
+          <p class="section-subtitle">KVKK (Law 6698) &amp; GDPR Compliance Tracking</p>
+        </div>
+
+        <!-- Gauges -->
+        <div class="grid-2 mt-lg">
+          <div class="card card--bordered card--glow">
+            <div class="card-header">
+              <h3>TR KVKK Compliance</h3>
+            </div>
+            <div class="card-body flex-center">
+              <canvas id="gauge-kvkk" width="280" height="180" aria-label="KVKK compliance gauge"></canvas>
+            </div>
+          </div>
+          <div class="card card--bordered card--glow">
+            <div class="card-header">
+              <h3>EU GDPR Compliance</h3>
+            </div>
+            <div class="card-body flex-center">
+              <canvas id="gauge-gdpr" width="280" height="180" aria-label="GDPR compliance gauge"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compliance Tabs -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>Compliance Requirements</h3>
+            <div class="tab-bar" role="tablist" aria-label="Compliance framework tabs">
+              <button class="tab active" data-tab="kvkk" role="tab" aria-selected="true" aria-controls="compliance-kvkk-list">KVKK</button>
+              <button class="tab" data-tab="gdpr" role="tab" aria-selected="false" aria-controls="compliance-gdpr-list">GDPR</button>
+              <button class="tab" data-tab="gap" role="tab" aria-selected="false" aria-controls="compliance-gap">Gap Analysis</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="compliance-kvkk-list" class="tab-content active" role="tabpanel" aria-label="KVKK compliance requirements"></div>
+            <div id="compliance-gdpr-list" class="tab-content" role="tabpanel" aria-label="GDPR compliance requirements"></div>
+            <div id="compliance-gap" class="tab-content" role="tabpanel" aria-label="Compliance gap analysis"></div>
+          </div>
+        </div>
+
+        <!-- Audit Trail -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>Audit Trail</h3>
+          </div>
+          <div class="card-body">
+            <div id="audit-trail" role="log" aria-label="Compliance audit trail"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================
+           SECTION 6 — RISK ASSESSMENT
+           ================================================ -->
+      <section id="risk" class="section" aria-label="Risk Assessment">
+
+        <div class="section-header">
+          <h2>Risk Assessment</h2>
+          <p class="section-subtitle">5×5 Risk Matrix, STRIDE Threat Modeling &amp; Risk Register</p>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid" id="risk-kpis"></div>
+
+        <!-- Risk Matrix + STRIDE -->
+        <div class="grid-2 mt-lg">
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Risk Matrix (Likelihood × Impact)</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-risk-matrix" aria-label="5 by 5 risk matrix heatmap"></canvas>
+            </div>
+          </div>
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Risks by STRIDE Category</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-stride" aria-label="Radar chart showing risks by STRIDE category"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Risk Register -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>Risk Register</h3>
+            <div class="flex gap-sm">
+              <select id="risk-filter-category" class="form-select" aria-label="Filter risks by category">
+                <option value="all">All Categories</option>
+              </select>
+              <select id="risk-filter-stride" class="form-select" aria-label="Filter risks by STRIDE type">
+                <option value="all">All STRIDE</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="risk-register-container" role="table" aria-label="Risk register"></div>
+          </div>
+        </div>
+
+        <!-- Trend + Department Heatmap -->
+        <div class="grid-2 mt-lg">
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Risk Trend (12 Months)</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-risk-trend" aria-label="Line chart showing 12-month risk trend"></canvas>
+            </div>
+          </div>
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Department Risk Heatmap</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-risk-dept-heat" aria-label="Heatmap showing risk by department"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================
+           SECTION 7 — LIFECYCLE
+           ================================================ -->
+      <section id="lifecycle" class="section" aria-label="Data Governance Lifecycle">
+
+        <div class="section-header">
+          <h2>Data Governance Lifecycle</h2>
+          <p class="section-subtitle">7-Stage Lifecycle Management &amp; Maturity Assessment</p>
+        </div>
+
+        <!-- Lifecycle Diagram -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>Governance Lifecycle</h3>
+          </div>
+          <div class="card-body">
+            <div class="lifecycle-container" id="lifecycle-diagram" role="img" aria-label="7-stage governance lifecycle circular diagram"></div>
+            <div id="lifecycle-detail" class="mt-lg" role="region" aria-label="Selected lifecycle stage details"></div>
+          </div>
+        </div>
+
+        <!-- Maturity + Scorecard -->
+        <div class="grid-2 mt-lg">
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Maturity Assessment</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-maturity-radar" aria-label="Radar chart showing governance maturity assessment"></canvas>
+            </div>
+          </div>
+          <div class="card card--bordered">
+            <div class="card-header">
+              <h3>Governance Scorecard</h3>
+            </div>
+            <div class="card-body">
+              <div id="governance-scorecard" role="list" aria-label="Governance scorecard"></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ====================================================
+       MODAL
+       ==================================================== -->
+  <div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" id="modal">
+      <div class="modal-header">
+        <h3 id="modal-title"></h3>
+        <button class="btn btn--ghost modal-close" id="modal-close" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ====================================================
+       SCRIPTS (order matters)
+       ==================================================== -->
+  <script src="data.js"></script>
+  <script src="charts.js"></script>
+  <script src="governance.js"></script>
+  <script src="compliance.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
