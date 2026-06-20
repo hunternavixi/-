@@ -1,0 +1,1 @@
+const fs=require('fs'); let c=fs.readFileSync('app.js','utf8'); c=c.replace(/currentUser\.username === 'E001'/g, "currentUser.id === 'E001'"); c=c.replace(/currentUser\.role === 'IT Admin'\)/g, "currentUser.role === 'IT Admin' || currentUser.id === 'E001')"); fs.writeFileSync('app.js',c);

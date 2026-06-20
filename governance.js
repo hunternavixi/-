@@ -1,21 +1,13 @@
-// ============================================================================
-// Enterprise Information Governance — Business Logic Engine
-// governance.js — All modules exported on window.Governance
-// Depends on window.AppData (data.js must be loaded first)
-// ============================================================================
+/**
+ * governance.js
+ * Contains the Risk and Classification engines. Computes organizational risk
+ * matrices, document coverage metrics, and defines risk policies.
+ */
 
 window.Governance = {};
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 1. CLASSIFICATION ENGINE
-// ─────────────────────────────────────────────────────────────────────────────
 window.Governance.ClassificationEngine = {
 
-  /**
-   * Scan arbitrary text and return a classification recommendation.
-   * @param {string} text — free-form text to analyse
-   * @returns {{ level: string, confidence: number, matchedKeywords: string[], reasoning: string }}
-   */
   classify(text) {
     if (!text || typeof text !== 'string') {
       return { level: 'Public', confidence: 0.5, matchedKeywords: [], reasoning: 'Metin sağlanmadı — varsayılan Public sınıflandırması' };
@@ -32,7 +24,6 @@ window.Governance.ClassificationEngine = {
     const internalHits     = matchLevel(kw.internal);
     const publicHits       = matchLevel(kw.public);
 
-    // Weighted scoring — higher classifications get more weight
     const scores = {
       Restricted:   restrictedHits.length   * 4,
       Confidential: confidentialHits.length * 3,
@@ -42,7 +33,6 @@ window.Governance.ClassificationEngine = {
 
     const totalMatches = restrictedHits.length + confidentialHits.length + internalHits.length + publicHits.length;
 
-    // Pick the level with the highest weighted score
     let level = 'Public';
     let maxScore = 0;
     for (const [lvl, score] of Object.entries(scores)) {
@@ -52,7 +42,6 @@ window.Governance.ClassificationEngine = {
       }
     }
 
-    // Compute confidence 0-1 based on how many keywords matched relative to text length
     const wordCount = text.split(/\s+/).length;
     const density = totalMatches / Math.max(wordCount, 1);
     const confidence = Math.min(0.99, 0.4 + density * 30 + (maxScore / 20));
@@ -73,10 +62,6 @@ window.Governance.ClassificationEngine = {
     };
   },
 
-  /**
-   * Compute classification distribution across all documents.
-   * @returns {{ Public: number, Internal: number, Confidential: number, Restricted: number, total: number, piiCount: number }}
-   */
   getStats() {
     const docs = window.AppData.documents;
     const stats = { Public: 0, Internal: 0, Confidential: 0, Restricted: 0, total: docs.length, piiCount: 0 };
@@ -87,10 +72,6 @@ window.Governance.ClassificationEngine = {
     return stats;
   },
 
-  /**
-   * Classification breakdown per department.
-   * @returns {Object} — { departmentId: { Public, Internal, Confidential, Restricted, total } }
-   */
   getDepartmentStats() {
     const docs = window.AppData.documents;
     const result = {};
@@ -109,16 +90,8 @@ window.Governance.ClassificationEngine = {
 };
 
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 2. DLP ENGINE
-// ─────────────────────────────────────────────────────────────────────────────
 window.Governance.DLPEngine = {
 
-  /**
-   * Evaluate a document against all enabled DLP policies.
-   * @param {Object} doc — a document object from AppData.documents
-   * @returns {{ violations: Array<{policyId, policyName, action, reason}>, allowed: boolean }}
-   */
   evaluateDocument(doc) {
     const policies = window.AppData.dlpPolicies.filter(p => p.enabled);
     const violations = [];
@@ -127,82 +100,80 @@ window.Governance.DLPEngine = {
       let triggered = false;
       let reason = '';
 
-      // Scope check — 'All' matches everything, otherwise must match department
       if (policy.scope !== 'All' && policy.scope !== doc.department) return;
 
-      // Rule-based evaluation
       switch (policy.id) {
-        case 'DLP001': // USB block — Confidential+
+        case 'DLP001':
           if (doc.classification === 'Confidential' || doc.classification === 'Restricted') {
             triggered = true;
             reason = `Belge sınıflandırması (${doc.classification}) USB transferi için uygun değil`;
           }
           break;
 
-        case 'DLP002': // Email attachment PII scan
+        case 'DLP002':
           if (doc.piiDetected) {
             triggered = true;
             reason = 'PII içerikli belge e-posta eki olarak gönderildiğinde şifreleme gerekir';
           }
           break;
 
-        case 'DLP003': // Cloud upload
+        case 'DLP003':
           if (doc.classification === 'Restricted') {
             triggered = true;
             reason = 'Restricted belgeler onaysız bulut hizmetlerine yüklenemez';
           }
           break;
 
-        case 'DLP004': // TCKN detection
+        case 'DLP004':
           if (doc.piiDetected && doc.tags.some(t => t.toLowerCase().includes('kimlik') || t.toLowerCase().includes('tckn'))) {
             triggered = true;
             reason = 'TCKN kalıbı içeren belge tespit edildi';
           }
           break;
 
-        case 'DLP005': // Classification-based access
+        case 'DLP005':
           if (doc.classification === 'Restricted') {
             triggered = true;
             reason = 'Restricted sınıflandırmalı belgeler ek yetkilendirme gerektirir';
           }
           break;
 
-        case 'DLP006': // Print control
+        case 'DLP006':
           if (doc.classification === 'Restricted') {
             triggered = true;
             reason = 'Restricted belgeler yalnızca güvenli yazıcılarda yazdırılabilir';
           }
           break;
 
-        case 'DLP009': // Credit card
+        case 'DLP009':
           if (doc.tags.some(t => t.toLowerCase().includes('kredi kartı') || t.toLowerCase().includes('credit card'))) {
             triggered = true;
             reason = 'Kredi kartı bilgisi içeren belge tespit edildi';
           }
           break;
 
-        case 'DLP010': // IBAN
+        case 'DLP010':
           if (doc.tags.some(t => t.toLowerCase().includes('iban'))) {
             triggered = true;
             reason = 'IBAN bilgisi içeren belge — dış iletişimde maskeleme gerekir';
           }
           break;
 
-        case 'DLP011': // Contract external sharing
+        case 'DLP011':
           if (doc.tags.some(t => ['sözleşme','NDA','contract'].includes(t))) {
             triggered = true;
             reason = 'Sözleşme içerikli belgenin dış paylaşımı onay gerektirir';
           }
           break;
 
-        case 'DLP012': // Password/credential leak
+        case 'DLP012':
           if (doc.tags.some(t => ['şifre','password','erişim'].includes(t)) && doc.classification === 'Restricted') {
             triggered = true;
             reason = 'Kimlik bilgisi/şifre içeren belge sızıntı riski taşır';
           }
           break;
 
-        case 'DLP013': // Payroll restriction
+        case 'DLP013':
           if (doc.tags.some(t => t.toLowerCase().includes('bordro') || t.toLowerCase().includes('maaş'))) {
             triggered = true;
             reason = 'Bordro verileri yalnızca yetkili HR personeli tarafından erişilebilir';
@@ -210,7 +181,6 @@ window.Governance.DLPEngine = {
           break;
 
         default:
-          // Generic check: PII docs with Confidential or higher classification
           if (doc.piiDetected && (doc.classification === 'Confidential' || doc.classification === 'Restricted')) {
             triggered = true;
             reason = `Genel DLP kontrolü — PII + ${doc.classification} sınıflandırma eşleşmesi`;
@@ -234,10 +204,6 @@ window.Governance.DLPEngine = {
     };
   },
 
-  /**
-   * Policy effectiveness statistics.
-   * @returns {Array<{id, name, type, enabled, violations30d, falsePositiveRate, effectiveness, action}>}
-   */
   getPolicyStats() {
     return window.AppData.dlpPolicies.map(p => ({
       id: p.id,
@@ -251,10 +217,6 @@ window.Governance.DLPEngine = {
     }));
   },
 
-  /**
-   * Total violations aggregated by department.
-   * @returns {Object} — { departmentId: { total, blocked, encrypted, alerted, quarantined, logged, educated } }
-   */
   getViolationsByDepartment() {
     const docs = window.AppData.documents;
     const result = {};
@@ -279,10 +241,6 @@ window.Governance.DLPEngine = {
     return result;
   },
 
-  /**
-   * Violations grouped by severity (derived from action).
-   * @returns {{ critical: number, high: number, medium: number, low: number }}
-   */
   getViolationsBySeverity() {
     const docs = window.AppData.documents;
     const severity = { critical: 0, high: 0, medium: 0, low: 0 };
@@ -308,49 +266,32 @@ window.Governance.DLPEngine = {
 };
 
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 3. ACCESS CONTROL
-// ─────────────────────────────────────────────────────────────────────────────
 window.Governance.AccessControl = {
 
-  /**
-   * Check if a role has permission for an action on a classification level.
-   * @param {string} role
-   * @param {string} classification
-   * @param {string} action — 'read' | 'write' | 'delete' | 'share'
-   * @returns {boolean}
-   */
   checkPermission(role, classification, action) {
     const perms = window.AppData.accessMatrix.permissions;
     if (!perms[role] || !perms[role][classification]) return false;
     return !!perms[role][classification][action];
   },
 
-  /**
-   * Find roles that have more access than typically needed.
-   * IT_Admin with full Restricted CRUD is flagged as an elevated-risk role.
-   * @returns {Array<{role, issue, classification, permissions}>}
-   */
   getOverPrivileged() {
     const perms = window.AppData.accessMatrix.permissions;
     const issues = [];
 
-    // Definition: overprivileged = role has write or delete on a classification 2+ levels above "expected"
     const roleExpected = {
       Executive:  'Restricted',
       Manager:    'Confidential',
       Analyst:    'Internal',
       Specialist: 'Internal',
       Intern:     'Public',
-      Auditor:    'Internal',    // auditors should only read
-      IT_Admin:   'Restricted'   // expected, but delete on Restricted is risky
+      Auditor:    'Internal',   
+      IT_Admin:   'Restricted'  
     };
 
     const classOrder = { Public: 0, Internal: 1, Confidential: 2, Restricted: 3 };
 
     Object.entries(perms).forEach(([role, classPerms]) => {
       Object.entries(classPerms).forEach(([cls, perm]) => {
-        // IT_Admin with delete on Restricted
         if (role === 'IT_Admin' && cls === 'Restricted' && perm.delete) {
           issues.push({
             role,
@@ -359,7 +300,6 @@ window.Governance.AccessControl = {
             permissions: { ...perm }
           });
         }
-        // Intern with any write
         if (role === 'Intern' && (perm.write || perm.delete || perm.share)) {
           issues.push({
             role,
@@ -368,7 +308,6 @@ window.Governance.AccessControl = {
             permissions: { ...perm }
           });
         }
-        // Analyst/Specialist with write on Confidential
         if (['Analyst', 'Specialist'].includes(role) && cls === 'Confidential' && perm.write) {
           issues.push({
             role,
@@ -377,7 +316,6 @@ window.Governance.AccessControl = {
             permissions: { ...perm }
           });
         }
-        // Manager with share on Confidential — potential data leakage
         if (role === 'Manager' && cls === 'Confidential' && perm.share) {
           issues.push({
             role,
@@ -392,19 +330,13 @@ window.Governance.AccessControl = {
     return issues;
   },
 
-  /**
-   * Find Separation of Duties (SoD) conflicts.
-   * @returns {Array<{conflict, roles, description}>}
-   */
   getSoDConflicts() {
     const employees = window.AppData.employees;
     const conflicts = [];
 
-    // SoD Rule 1: Same person should not be both IT_Admin and Auditor
     const itAdmins = employees.filter(e => e.role === 'IT_Admin').map(e => e.name);
     const auditors = employees.filter(e => e.role === 'Auditor').map(e => e.name);
 
-    // SoD Rule 2: Manager in HR should not also access FIN Restricted data
     const hrManagers = employees.filter(e => e.role === 'Manager' && e.department === 'HR');
     hrManagers.forEach(m => {
       if (m.accessLevel === 'Restricted') {
@@ -416,7 +348,6 @@ window.Governance.AccessControl = {
       }
     });
 
-    // SoD Rule 3: IT_Admin should not own business-critical documents
     const itAdminEmployees = employees.filter(e => e.role === 'IT_Admin');
     const docs = window.AppData.documents;
     itAdminEmployees.forEach(admin => {
@@ -430,14 +361,12 @@ window.Governance.AccessControl = {
       }
     });
 
-    // SoD Rule 4: Executive with full CRUD might bypass approval workflows
     conflicts.push({
       conflict: 'Executive Tam Yetki — Onay Atlama Riski',
       roles: employees.filter(e => e.role === 'Executive').map(e => e.name),
       description: 'Executive rolü Confidential ve altı tüm belgelerde CRUD yetkisine sahip — onay mekanizmaları atlanabilir'
     });
 
-    // SoD Rule 5: IT_Admin full access is a classic SoD concern
     conflicts.push({
       conflict: 'IT Admin — Sınırsız Erişim',
       roles: itAdmins,
@@ -447,10 +376,6 @@ window.Governance.AccessControl = {
     return conflicts;
   },
 
-  /**
-   * Permission distribution statistics.
-   * @returns {{ roleStats: Object, classificationAccessCount: Object, totalPermissions: number, restrictedAccessRoles: string[] }}
-   */
   getAccessStats() {
     const perms = window.AppData.accessMatrix.permissions;
     const actions = ['read', 'write', 'delete', 'share'];
@@ -491,24 +416,13 @@ window.Governance.AccessControl = {
 };
 
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 4. RISK ENGINE
-// ─────────────────────────────────────────────────────────────────────────────
 window.Governance.RiskEngine = {
 
-  /**
-   * Calculate a weighted composite risk score for a given risk entry.
-   * Weighted: sensitivity*0.35 + accessibility*0.25 + regulatory*0.20 + volume*0.10 + age*0.10
-   * Derives sub-factors from the risk's inherent and residual scores.
-   * @param {Object} risk — a risk from AppData.riskRegister
-   * @returns {{ weightedScore: number, factors: Object }}
-   */
   calculateWeightedScore(risk) {
-    // Derive sub-factors from the risk's properties
-    const sensitivity   = risk.impact;                                                     // 1-5
-    const accessibility = Math.min(5, Math.ceil(risk.likelihood * 1.1));                   // derived from likelihood
+    const sensitivity   = risk.impact;                                                    
+    const accessibility = Math.min(5, Math.ceil(risk.likelihood * 1.1));                  
     const regulatory    = (risk.category === 'Compliance') ? 5 : (risk.category === 'Data_Exposure' ? 4 : 3);
-    const volume        = Math.min(5, Math.ceil(risk.inherentScore / 5));                  // normalised
+    const volume        = Math.min(5, Math.ceil(risk.inherentScore / 5));                 
     const age           = (risk.status === 'Open') ? 4 : (risk.status === 'Accepted' ? 3 : 2);
 
     const weightedScore = (
@@ -525,10 +439,6 @@ window.Governance.RiskEngine = {
     };
   },
 
-  /**
-   * Return a 5×5 risk matrix (likelihood × impact) with risks placed in cells.
-   * @returns {Array<Array<{ risks: Array, count: number }>>} — 5×5 grid [likelihood][impact]
-   */
   getRiskMatrix() {
     const matrix = [];
     for (let l = 0; l < 5; l++) {
@@ -539,7 +449,7 @@ window.Governance.RiskEngine = {
     }
 
     window.AppData.riskRegister.forEach(risk => {
-      const l = risk.likelihood - 1; // 0-indexed
+      const l = risk.likelihood - 1;
       const i = risk.impact - 1;
       matrix[l][i].risks.push({ id: risk.id, title: risk.title, score: risk.inherentScore });
       matrix[l][i].count++;
@@ -548,10 +458,6 @@ window.Governance.RiskEngine = {
     return matrix;
   },
 
-  /**
-   * Group risks by category.
-   * @returns {Object} — { categoryName: { risks: Array, count: number, avgScore: number } }
-   */
   getRisksByCategory() {
     const result = {};
     window.AppData.riskRegister.forEach(risk => {
@@ -563,7 +469,6 @@ window.Governance.RiskEngine = {
       result[risk.category].totalScore += risk.inherentScore;
     });
 
-    // Compute averages
     Object.values(result).forEach(cat => {
       cat.avgScore = Math.round((cat.totalScore / cat.count) * 10) / 10;
       delete cat.totalScore;
@@ -572,10 +477,6 @@ window.Governance.RiskEngine = {
     return result;
   },
 
-  /**
-   * Group risks by STRIDE threat category.
-   * @returns {Object} — { strideThreat: { risks: Array, count: number, avgScore: number } }
-   */
   getRisksBySTRIDE() {
     const result = {};
     const strideLabels = {
@@ -605,10 +506,6 @@ window.Governance.RiskEngine = {
     return result;
   },
 
-  /**
-   * Aggregate overall organisational risk score (1-5 scale).
-   * @returns {{ inherentAvg: number, residualAvg: number, openRisks: number, mitigatedRisks: number, criticalRisks: number, trend: string }}
-   */
   getOverallRiskScore() {
     const risks = window.AppData.riskRegister;
     let inherentSum = 0, residualSum = 0, openCount = 0, mitigatedCount = 0, criticalCount = 0;
@@ -622,21 +519,15 @@ window.Governance.RiskEngine = {
     });
 
     const n = risks.length;
-    // Normalise to 1-5 scale (max possible score = 25)
     const inherentAvg = Math.round((inherentSum / n / 25 * 5) * 10) / 10;
     const residualAvg = Math.round((residualSum / n / 25 * 5) * 10) / 10;
 
-    // Trend: compare latest monthlyTrends riskScore values
     const trends = window.AppData.monthlyTrends.riskScore;
     const trend = trends[trends.length - 1] < trends[trends.length - 3] ? 'Improving' : 'Stable';
 
     return { inherentAvg, residualAvg, openRisks: openCount, mitigatedRisks: mitigatedCount, criticalRisks: criticalCount, trend };
   },
 
-  /**
-   * Heat map of risk by department.
-   * @returns {Object} — { departmentId: { riskCount, avgInherent, avgResidual, maxScore, criticalCount, topRisk } }
-   */
   getDepartmentRiskMap() {
     const risks = window.AppData.riskRegister;
     const result = {};
@@ -670,35 +561,25 @@ window.Governance.RiskEngine = {
 };
 
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 5. LIFECYCLE MANAGER
-// ─────────────────────────────────────────────────────────────────────────────
 window.Governance.LifecycleManager = {
 
-  /**
-   * Get full details for a lifecycle stage, including linked policies and metrics.
-   * @param {number} stageId — 1-7
-   * @returns {Object|null}
-   */
   getStageDetails(stageId) {
     const stage = window.AppData.lifecycleStages.find(s => s.id === stageId);
     if (!stage) return null;
 
-    // Enrich with linked DLP policies
     const linkedPolicies = window.AppData.dlpPolicies.filter(p => {
       switch (stageId) {
-        case 1: return p.id === 'DLP004' || p.id === 'DLP005'; // Create: classification + PII detection
-        case 2: return p.id === 'DLP001' || p.id === 'DLP006'; // Store: USB block + print
-        case 3: return p.id === 'DLP005' || p.id === 'DLP013'; // Use: access control + payroll
-        case 4: return p.id === 'DLP002' || p.id === 'DLP003' || p.id === 'DLP011' || p.id === 'DLP016'; // Share
-        case 5: return p.id === 'DLP017';                      // Archive: large file
-        case 6: return p.id === 'DLP014';                      // Retain: off-hours monitoring
-        case 7: return p.id === 'DLP007' || p.id === 'DLP015'; // Dispose: screen capture + photo
+        case 1: return p.id === 'DLP004' || p.id === 'DLP005';
+        case 2: return p.id === 'DLP001' || p.id === 'DLP006';
+        case 3: return p.id === 'DLP005' || p.id === 'DLP013';
+        case 4: return p.id === 'DLP002' || p.id === 'DLP003' || p.id === 'DLP011' || p.id === 'DLP016';
+        case 5: return p.id === 'DLP017';                     
+        case 6: return p.id === 'DLP014';                     
+        case 7: return p.id === 'DLP007' || p.id === 'DLP015';
         default: return false;
       }
     }).map(p => ({ id: p.id, name: p.name, action: p.action, violations30d: p.violations30d }));
 
-    // Compute relevant risk count
     const riskMapping = {
       1: ['Dark_Data', 'ROT_Data'],
       2: ['Data_Loss', 'Data_Exposure'],
@@ -721,11 +602,6 @@ window.Governance.LifecycleManager = {
     };
   },
 
-  /**
-   * Return maturity level (1-5) for each lifecycle stage.
-   * Based on policy coverage, metrics performance, and related risk status.
-   * @returns {Array<{stageId, stageName, maturity, maturityLabel}>}
-   */
   getMaturityScores() {
     const maturityLabels = {
       1: 'Initial',
@@ -737,13 +613,11 @@ window.Governance.LifecycleManager = {
 
     return window.AppData.lifecycleStages.map(stage => {
       const details = this.getStageDetails(stage.id);
-      let maturity = 3; // baseline
+      let maturity = 3;
 
-      // Boost based on policy count
       if (details.policyCount >= 3) maturity += 1;
       if (details.policyCount >= 5) maturity += 1;
 
-      // Reduce if many related risks are open
       const openRelatedRisks = window.AppData.riskRegister.filter(r => {
         const cats = {
           1: ['Dark_Data', 'ROT_Data'],
@@ -759,7 +633,6 @@ window.Governance.LifecycleManager = {
 
       if (openRelatedRisks >= 3) maturity -= 1;
 
-      // Clamp 1-5
       maturity = Math.max(1, Math.min(5, maturity));
 
       return {
@@ -773,26 +646,19 @@ window.Governance.LifecycleManager = {
     });
   },
 
-  /**
-   * KPI scorecard for each lifecycle stage.
-   * @returns {Array<{stageId, stageName, kpis: Object}>}
-   */
   getGovernanceScorecard() {
     const docs = window.AppData.documents;
     const classStats = window.Governance.ClassificationEngine.getStats();
     const riskScore = window.Governance.RiskEngine.getOverallRiskScore();
 
-    // Compute some aggregate KPIs
     const piiPercent = Math.round((classStats.piiCount / classStats.total) * 100);
     const classifiedPercent = Math.round(((classStats.total - (classStats.Public || 0)) / classStats.total) * 100);
 
-    // DLP summary
     let totalViolations = 0;
     docs.forEach(d => {
       totalViolations += window.Governance.DLPEngine.evaluateDocument(d).violations.length;
     });
 
-    // KVKK & GDPR scores
     const kvkkItems = window.AppData.kvkkCompliance;
     const gdprItems = window.AppData.gdprCompliance;
     const kvkkAvgProgress = Math.round(kvkkItems.reduce((s, i) => s + i.progress, 0) / kvkkItems.length);
@@ -802,41 +668,41 @@ window.Governance.LifecycleManager = {
       const kpis = {};
 
       switch (stage.id) {
-        case 1: // Create
+        case 1:
           kpis.classificationRate = classifiedPercent + '%';
           kpis.piiDetectionRate = piiPercent + '%';
           kpis.dailyCreated = stage.metrics.dailyCreated;
           kpis.autoClassified = Math.round(stage.metrics.classifiedAtCreation * 100) + '%';
           break;
 
-        case 2: // Store
+        case 2:
           kpis.totalStoredTB = stage.metrics.totalStoredTB + ' TB';
           kpis.encryptedPercent = Math.round(stage.metrics.encryptedPercent * 100) + '%';
           kpis.backupSuccessRate = Math.round(stage.metrics.backupSuccess * 100 * 10) / 10 + '%';
           kpis.residualRiskScore = riskScore.residualAvg;
           break;
 
-        case 3: // Use
+        case 3:
           kpis.dailyAccesses = stage.metrics.dailyAccesses;
           kpis.authorizedAccessRate = Math.round(stage.metrics.authorizedPercent * 100) + '%';
           kpis.dlpViolations = totalViolations;
           kpis.avgResponseTime = stage.metrics.avgResponseMs + ' ms';
           break;
 
-        case 4: // Share
+        case 4:
           kpis.dailyShares = stage.metrics.dailyShares;
           kpis.externalShares = stage.metrics.externalShares;
           kpis.encryptedShareRate = Math.round(stage.metrics.encryptedShares * 100) + '%';
           kpis.dlpBlockedShares = window.AppData.dlpPolicies.filter(p => p.action === 'Block' && p.enabled).reduce((s, p) => s + p.violations30d, 0);
           break;
 
-        case 5: // Archive
+        case 5:
           kpis.archivedVolume = stage.metrics.archivedTB + ' TB';
           kpis.retrievalTime = stage.metrics.retrievalTimeSec + ' sn';
           kpis.integrityChecks = stage.metrics.integrityChecks;
           break;
 
-        case 6: // Retain
+        case 6:
           kpis.avgRetentionYears = stage.metrics.avgRetentionYears;
           kpis.overdueItems = stage.metrics.overdueItems;
           kpis.complianceRate = Math.round(stage.metrics.complianceRate * 100) + '%';
@@ -844,7 +710,7 @@ window.Governance.LifecycleManager = {
           kpis.gdprCompliance = gdprAvgProgress + '%';
           break;
 
-        case 7: // Dispose
+        case 7:
           kpis.monthlyDisposed = stage.metrics.monthlyDisposed;
           kpis.certifiedDisposal = Math.round(stage.metrics.certifiedDisposal * 100) + '%';
           kpis.avgDisposalDays = stage.metrics.avgDisposalDays;
@@ -863,15 +729,8 @@ window.Governance.LifecycleManager = {
 };
 
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 6. COMPLIANCE HELPERS  (bonus utilities)
-// ─────────────────────────────────────────────────────────────────────────────
 window.Governance.ComplianceHelper = {
 
-  /**
-   * Get unified compliance overview for both KVKK and GDPR.
-   * @returns {{ kvkk: Object, gdpr: Object }}
-   */
   getComplianceOverview() {
     const aggregate = (items) => {
       const byStatus = { Compliant: 0, Partial: 0, Non_Compliant: 0, Not_Started: 0 };
@@ -909,10 +768,6 @@ window.Governance.ComplianceHelper = {
     };
   },
 
-  /**
-   * Get items that are at risk of missing their due date.
-   * @returns {Array<{id, framework, article, title, progress, dueDate, daysRemaining, priority}>}
-   */
   getAtRiskItems() {
     const now = new Date('2026-06-10');
     const items = [];
@@ -922,7 +777,6 @@ window.Governance.ComplianceHelper = {
         if (item.status === 'Compliant') return;
         const due = new Date(item.dueDate);
         const daysRemaining = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
-        // At risk: less than 60 days remaining and progress < 80%, or overdue
         if (daysRemaining < 60 && item.progress < 80 || daysRemaining < 0) {
           items.push({
             id: item.id,
@@ -943,7 +797,6 @@ window.Governance.ComplianceHelper = {
     checkItems(window.AppData.kvkkCompliance, 'KVKK');
     checkItems(window.AppData.gdprCompliance, 'GDPR');
 
-    // Sort by urgency (most urgent first)
     items.sort((a, b) => a.daysRemaining - b.daysRemaining);
     return items;
   }

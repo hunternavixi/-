@@ -1,22 +1,20 @@
-/* ═══════════════════════════════════════════════════════════════════════════════
- *  Enterprise Information Governance — KVKK / GDPR Compliance Engine
- *  compliance.js  |  v1.0.0
- *  Attach to window.Compliance
- * ═══════════════════════════════════════════════════════════════════════════════ */
+/**
+ * compliance.js
+ * Calculates weighted regulatory compliance scores (e.g., KVKK, GDPR)
+ * and financial penalty exposure algorithms dynamically from baseline data.
+ */
 (function () {
   'use strict';
 
   const STORAGE_KEY = 'eig_compliance_state';
   const AUDIT_KEY   = 'eig_audit_log';
 
-  /* ─── Priority Weights ───────────────────────────────────────────────────── */
   const PRIORITY_WEIGHT = { Critical: 3, High: 2, Medium: 1.5, Low: 1 };
   const STATUS_SCORE    = { Compliant: 1, Partial: 0.5, Non_Compliant: 0, Not_Started: 0 };
 
-  /* ─── Default KVKK Items ─────────────────────────────────────────────────── */
   const DEFAULT_KVKK = [
     {
-      id: 'KVKK-01', article: 'Art. 4',
+      id: 'KVKK-01', article: 'Art. 16',
       title: 'Veri Sorumlusu Kaydı / Data Controller Registration',
       titleTR: 'VERBİS Kaydı',
       description: 'Register with the Data Controllers Registry (VERBİS) as required by KVKK.',
@@ -208,7 +206,7 @@
       penaltyTRY: { min: 10000, max: 250000 },
     },
     {
-      id: 'KVKK-13', article: 'Art. 10',
+      id: 'KVKK-13', article: 'Art. 12',
       title: 'Data Processor Agreements',
       titleTR: 'Veri İşleyen Sözleşmeleri',
       description: 'Ensure written agreements with all data processors defining responsibilities and obligations.',
@@ -257,7 +255,6 @@
     },
   ];
 
-  /* ─── Default GDPR Items ─────────────────────────────────────────────────── */
   const DEFAULT_GDPR = [
     {
       id: 'GDPR-01', article: 'Art. 6',
@@ -426,34 +423,26 @@
     },
   ];
 
-  /* ─── State ──────────────────────────────────────────────────────────────── */
   let state = {
     kvkk: [],
     gdpr: [],
-    remediations: {},  // id → { status, owner, dueDate, notes, startedAt, updatedAt }
-    companyRevenue: 50000000,  // default €50M for penalty calculation
+    remediations: {}, 
+    companyRevenue: 50000000, 
     initialized: false,
   };
 
   let auditLog = [];
 
-  /* ─── Helper: Deep clone ─────────────────────────────────────────────────── */
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
-  /* ─── Helper: Timestamp ──────────────────────────────────────────────────── */
   function now() { return new Date().toISOString(); }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Core Functions
-   * ═══════════════════════════════════════════════════════════════════════════ */
 
   function init() {
-    /* Try loading from localStorage */
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        /* Merge: use saved statuses but keep default metadata up to date */
         state.kvkk = clone(DEFAULT_KVKK).map(item => {
           const saved_item = parsed.kvkk && parsed.kvkk.find(s => s.id === item.id);
           if (saved_item) item.status = saved_item.status;
@@ -476,7 +465,6 @@
       state.gdpr = clone(DEFAULT_GDPR);
     }
 
-    /* Load audit log */
     try {
       const savedLog = localStorage.getItem(AUDIT_KEY);
       if (savedLog) auditLog = JSON.parse(savedLog);
@@ -484,21 +472,12 @@
       auditLog = [];
     }
 
-    /* Fallback: if AppData provides items, merge them */
     if (typeof window !== 'undefined' && window.AppData) {
-      if (window.AppData.kvkkItems) {
-        window.AppData.kvkkItems.forEach(ext => {
-          if (!state.kvkk.find(k => k.id === ext.id)) {
-            state.kvkk.push(Object.assign({}, ext, { status: ext.status || 'Not_Started' }));
-          }
-        });
+      if (window.AppData.kvkkCompliance) {
+        state.kvkk = window.AppData.kvkkCompliance;
       }
-      if (window.AppData.gdprItems) {
-        window.AppData.gdprItems.forEach(ext => {
-          if (!state.gdpr.find(g => g.id === ext.id)) {
-            state.gdpr.push(Object.assign({}, ext, { status: ext.status || 'Not_Started' }));
-          }
-        });
+      if (window.AppData.gdprCompliance) {
+        state.gdpr = window.AppData.gdprCompliance;
       }
       if (window.AppData.companyRevenue) {
         state.companyRevenue = window.AppData.companyRevenue;
@@ -523,9 +502,6 @@
     }
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Toggle Item Status
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function toggleItem(framework, itemId, newStatus) {
     if (!state.initialized) init();
     const validStatuses = ['Compliant', 'Partial', 'Non_Compliant', 'Not_Started'];
@@ -544,7 +520,12 @@
     const oldStatus = item.status;
     item.status = newStatus;
 
-    /* Update remediation tracking */
+    fetch(`http://localhost:3000/api/${framework}-compliance/${itemId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus })
+    }).catch(err => console.error('Failed to save compliance status:', err));
+
     if (newStatus === 'Non_Compliant' || newStatus === 'Partial') {
       if (!state.remediations[itemId]) {
         state.remediations[itemId] = {
@@ -576,9 +557,6 @@
     return true;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Score Calculations
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function calculateScore(items) {
     let weightedScore = 0;
     let weightedTotal = 0;
@@ -621,7 +599,6 @@
     if (!state.initialized) init();
     const kvkk = getKVKKScore();
     const gdpr = getGDPRScore();
-    /* Weighted combination — both frameworks equally important */
     const totalScore = kvkk.score + gdpr.score;
     const totalWeight = kvkk.total + gdpr.total;
     return {
@@ -638,9 +615,6 @@
     };
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Gap Analysis
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function getGapAnalysis() {
     if (!state.initialized) init();
     const priorityOrder = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -680,7 +654,6 @@
       });
     });
 
-    /* Sort each group by priority */
     Object.values(groupByStatus).forEach(group => {
       group.sort((a, b) => (priorityOrder[a.priority] || 99) - (priorityOrder[b.priority] || 99));
     });
@@ -705,9 +678,6 @@
     return map[p] || p;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  KVKK vs GDPR Comparison
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function getKVKKvsGDPR() {
     if (!state.initialized) init();
 
@@ -715,7 +685,6 @@
     const kvkkOnly = [];
     const gdprOnly = [];
 
-    /* Build mapped pairs */
     const mappedGDPR = new Set();
     state.kvkk.forEach(k => {
       if (k.gdprMapping) {
@@ -767,21 +736,17 @@
     };
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Audit Trail
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function logEvent(action, details) {
     const entry = {
-      id: 'AUD-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      id: 'AUD-' + Date.now().toString(36) + '-' + Math.floor(performance.now()).toString(36),
       timestamp: now(),
       action,
       details: details || {},
       user: (typeof window !== 'undefined' && window.AppData && window.AppData.currentUser) || 'system',
     };
     auditLog.push(entry);
-    /* Cap at 1000 entries */
     if (auditLog.length > 1000) auditLog = auditLog.slice(-1000);
-    try { localStorage.setItem(AUDIT_KEY, JSON.stringify(auditLog)); } catch (e) { /* noop */ }
+    try { localStorage.setItem(AUDIT_KEY, JSON.stringify(auditLog)); } catch (e) {  }
     return entry;
   }
 
@@ -809,12 +774,9 @@
       results = results.slice(-filters.limit);
     }
 
-    return results.reverse(); // newest first
+    return results.reverse();
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Remediation Tracking
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function getRemediationItems() {
     if (!state.initialized) init();
     const priorityOrder = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -845,7 +807,6 @@
             startedAt: rem.startedAt || null,
             updatedAt: rem.updatedAt || null,
           },
-          /* Urgency score: lower = more urgent */
           urgencyScore: (priorityOrder[item.priority] || 3) * 10
             + (item.status === 'Non_Compliant' ? 0 : 5)
             + (rem.dueDate && new Date(rem.dueDate) < new Date() ? -20 : 0),
@@ -877,13 +838,9 @@
     return rem;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Penalty Exposure
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function calculatePenaltyExposure() {
     if (!state.initialized) init();
 
-    /* KVKK penalties — based on Art.18 penalty ranges in TRY */
     let kvkkMinExposure = 0;
     let kvkkMaxExposure = 0;
     const kvkkBreaches = [];
@@ -909,7 +866,6 @@
       }
     });
 
-    /* GDPR penalties — up to €20M or 4% of annual global turnover */
     let gdprMaxExposure = 0;
     const gdprBreaches = [];
     const revenueBasedMax = state.companyRevenue * 0.04;
@@ -938,7 +894,6 @@
       }
     });
 
-    /* Cap GDPR total at the maximum per-infraction fine structure */
     const gdprCapped = Math.min(gdprMaxExposure, Math.max(20000000, revenueBasedMax));
 
     return {
@@ -967,9 +922,6 @@
     };
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Generate Full Report
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function generateComplianceReport() {
     if (!state.initialized) init();
 
@@ -980,7 +932,6 @@
     const remItems     = getRemediationItems();
     const recentAudit  = getAuditLog({ limit: 20 });
 
-    /* Summary recommendation */
     let summaryEN, summaryTR;
     if (overallScore.percentage >= 80) {
       summaryEN = 'Your compliance posture is strong. Focus on addressing remaining partial compliance items and maintaining continuous monitoring.';
@@ -1011,9 +962,6 @@
     };
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Utility getters for the UI layer
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function getKVKKItems() { if (!state.initialized) init(); return clone(state.kvkk); }
   function getGDPRItems() { if (!state.initialized) init(); return clone(state.gdpr); }
 
@@ -1037,49 +985,36 @@
     saveState();
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Public API
-   * ═══════════════════════════════════════════════════════════════════════════ */
   window.Compliance = {
-    /* Lifecycle */
     init,
     saveState,
     resetState,
 
-    /* Item management */
     toggleItem,
     getItemById,
     getKVKKItems,
     getGDPRItems,
 
-    /* Scores */
     getKVKKScore,
     getGDPRScore,
     getOverallScore,
 
-    /* Gap analysis */
     getGapAnalysis,
     getKVKKvsGDPR,
 
-    /* Audit trail */
     auditLog,
     logEvent,
     getAuditLog,
 
-    /* Remediation */
     getRemediationItems,
     updateRemediation,
 
-    /* Penalties */
     calculatePenaltyExposure,
 
-    /* Reports */
     generateComplianceReport,
 
-    /* Config */
     setCompanyRevenue,
 
-    /* Constants exposed for UI */
     PRIORITY_WEIGHT,
     STATUS_SCORE,
     DEFAULT_KVKK,

@@ -1,0 +1,16 @@
+RESTRICTED ACCESS
+Level 1 Security Clearance Required
+
+AWS DATABASE MIGRATION PLAYBOOK
+
+During the upcoming weekend migration, the engineering team will need to rotate the production API keys and update the billing methods.
+
+Please ensure that the old billing card is removed from the AWS console. The new corporate card details are:
+
+Cardholder: Enterprise IT Ops
+Card Number: 4111222233334444
+Expiration: 12/28
+
+Additionally, the master database password must be updated immediately after the failover.
+
+Failure to follow these instructions may result in service downtime.

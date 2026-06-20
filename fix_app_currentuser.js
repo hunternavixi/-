@@ -1,0 +1,1 @@
+const fs=require('fs'); let c=fs.readFileSync('app.js','utf8'); c=c.replace(/const user = JSON.parse\(userStr\);/g, "const user = JSON.parse(userStr);\n      window.AppData = window.AppData || {};\n      window.AppData.currentUser = { username: user.id };"); fs.writeFileSync('app.js',c);

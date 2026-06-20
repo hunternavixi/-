@@ -1,23 +1,17 @@
-/* ═══════════════════════════════════════════════════════════════════════════════
- *  Enterprise Information Governance — Canvas Chart Library
- *  charts.js  |  v1.0.0  |  Zero Dependencies
- *  Attach to window.Charts
- * ═══════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
 
-  /* ─── Color Palette ──────────────────────────────────────────────────────── */
   const COLORS = {
-    emerald:  '#10b981',
-    blue:     '#3b82f6',
-    amber:    '#f59e0b',
-    rose:     '#ef4444',
-    purple:   '#8b5cf6',
-    cyan:     '#06b6d4',
-    slate:    '#64748b',
-    text:     '#f1f5f9',
-    textDim:  '#94a3b8',
-    bg:       '#0a0e27',
+    emerald:  '#2d7a56',
+    blue:     '#2c6fba',
+    amber:    '#a67c2e',
+    rose:     '#9e2a20',
+    purple:   '#5c4f8a',
+    cyan:     '#3d7f8e',
+    slate:    '#8a8f9a',
+    text:     '#1a1e24',
+    textDim:  '#4a5060',
+    bg:       '#f4f2ed',
   };
 
   const PALETTE = [
@@ -25,18 +19,15 @@
     COLORS.purple, COLORS.cyan, COLORS.slate,
   ];
 
-  /* ─── Fonts ──────────────────────────────────────────────────────────────── */
   const FONT_UI   = "'Inter', 'Segoe UI', system-ui, sans-serif";
   const FONT_DATA = "'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace";
 
-  /* ─── Easing Functions ───────────────────────────────────────────────────── */
   const ease = {
     outCubic:    t => 1 - Math.pow(1 - t, 3),
     outExpo:     t => t === 1 ? 1 : 1 - Math.pow(2, -10 * t),
     inOutQuad:   t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
   };
 
-  /* ─── Utility Helpers ────────────────────────────────────────────────────── */
   function hexToRgba(hex, alpha) {
     const r = parseInt(hex.slice(1, 3), 16);
     const g = parseInt(hex.slice(3, 5), 16);
@@ -53,7 +44,6 @@
 
   function lerp(a, b, t) { return a + (b - a) * t; }
 
-  /* ─── DPI-aware Canvas Setup ─────────────────────────────────────────────── */
   function setupCanvas(canvasId) {
     const canvas = typeof canvasId === 'string'
       ? document.getElementById(canvasId)
@@ -68,18 +58,15 @@
     return { canvas, ctx, w: rect.width, h: rect.height, dpr };
   }
 
-  /* ─── Tooltip System ─────────────────────────────────────────────────────── */
   class Tooltip {
     constructor() {
       this.el = document.createElement('div');
       Object.assign(this.el.style, {
         position: 'fixed',
         pointerEvents: 'none',
-        background: 'rgba(10,14,39,0.92)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-        border: '1px solid rgba(148,163,184,0.2)',
-        borderRadius: '10px',
+        background: 'rgba(255,255,255,0.97)',
+        border: '1px solid rgba(0,0,0,0.10)',
+        borderRadius: '4px',
         padding: '10px 14px',
         color: COLORS.text,
         fontFamily: FONT_UI,
@@ -89,7 +76,7 @@
         opacity: '0',
         transition: 'opacity .15s ease, transform .15s ease',
         transform: 'translateY(4px)',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.10)',
         maxWidth: '260px',
       });
       document.body.appendChild(this.el);
@@ -98,7 +85,6 @@
       this.el.innerHTML = html;
       this.el.style.opacity = '1';
       this.el.style.transform = 'translateY(0)';
-      /* Offset so it doesn't sit under the cursor */
       const bw = document.documentElement.clientWidth;
       const bh = document.documentElement.clientHeight;
       let left = x + 14;
@@ -118,7 +104,6 @@
     }
   }
 
-  /* ─── Base Chart Class ───────────────────────────────────────────────────── */
   class BaseChart {
     constructor(canvasId) {
       const { canvas, ctx, w, h, dpr } = setupCanvas(canvasId);
@@ -131,11 +116,16 @@
       this._animId = null;
       this._handlers = {};
       this._resizeObs = new ResizeObserver(() => this._onResize());
-      this._resizeObs.observe(this.canvas);
+      if (this.canvas.parentElement) {
+        this._resizeObs.observe(this.canvas.parentElement);
+      } else {
+        this._resizeObs.observe(this.canvas);
+      }
     }
 
     _onResize() {
-      const rect = this.canvas.getBoundingClientRect();
+      const parent = this.canvas.parentElement;
+      const rect = parent ? parent.getBoundingClientRect() : this.canvas.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
       const dpr = window.devicePixelRatio || 1;
       this.canvas.width  = rect.width  * dpr;
@@ -189,9 +179,6 @@
     }
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  1. DonutChart
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function DonutChart(canvasId, data, options = {}) {
     const chart = new BaseChart(canvasId);
     const ctx = chart.ctx;
@@ -200,7 +187,7 @@
 
     const cfg = {
       lineWidth: options.lineWidth || 28,
-      centerText: options.centerText || null,  // null = show total
+      centerText: options.centerText || null, 
       centerLabel: options.centerLabel || '',
       innerRadiusRatio: options.innerRadiusRatio || 0.62,
       legendHeight: options.legendHeight || 60,
@@ -230,7 +217,6 @@
         startAngle += sweep;
       });
 
-      /* Draw arcs */
       arcs.forEach((a, i) => {
         ctx.beginPath();
         ctx.arc(cx, cy, radius, a.start, a.end);
@@ -246,7 +232,6 @@
         ctx.shadowBlur = 0;
       });
 
-      /* Center text */
       if (t > 0.3) {
         const cAlpha = clamp((t - 0.3) / 0.4, 0, 1);
         ctx.globalAlpha = cAlpha;
@@ -264,29 +249,39 @@
         ctx.globalAlpha = 1;
       }
 
-      /* Legend */
-      const legendY = chartH + 12;
-      const itemW = Math.min(140, chart.w / Math.min(data.length, 4));
-      const totalLegendW = data.length * itemW;
-      let lx = (chart.w - totalLegendW) / 2;
-      data.forEach((d, i) => {
-        ctx.fillStyle = d.color || PALETTE[i % PALETTE.length];
-        ctx.beginPath();
-        ctx.arc(lx + 7, legendY + 7, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = i === hoverIdx ? COLORS.text : COLORS.textDim;
-        ctx.font = `500 11px ${FONT_UI}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        const label = d.label.length > 12 ? d.label.slice(0, 11) + '…' : d.label;
-        ctx.fillText(label, lx + 16, legendY + 7);
-        lx += itemW;
-      });
+      let legendY = chartH + 8;
+      const itemW = 85;
+      const maxItemsPerRow = Math.max(1, Math.floor(chart.w / itemW));
+      const rows = Math.ceil(data.length / maxItemsPerRow);
+      
+      let i = 0;
+      for (let r = 0; r < rows; r++) {
+        const itemsInRow = Math.min(maxItemsPerRow, data.length - i);
+        const rowW = itemsInRow * itemW;
+        let lx = (chart.w - rowW) / 2;
+        
+        for (let c = 0; c < itemsInRow; c++) {
+          const d = data[i];
+          ctx.fillStyle = d.color || PALETTE[i % PALETTE.length];
+          ctx.beginPath();
+          ctx.arc(lx + 7, legendY + 7, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = i === hoverIdx ? COLORS.text : COLORS.textDim;
+          ctx.font = `500 11px ${FONT_UI}`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          const label = d.label.length > 10 ? d.label.slice(0, 9) + '…' : d.label;
+          ctx.fillText(label, lx + 16, legendY + 7);
+          
+          lx += itemW;
+          i++;
+        }
+        legendY += 20;
+      }
 
       ctx.restore();
     };
 
-    /* Hit test */
     function hitTest(mx, my) {
       const chartH = chart.h - cfg.legendHeight;
       const cx = chart.w / 2;
@@ -333,13 +328,10 @@
     return chart;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  2. BarChart
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function BarChart(canvasId, data, options = {}) {
     const chart = new BaseChart(canvasId);
     const ctx = chart.ctx;
-    let hoverBar = null; // { di, bi }
+    let hoverBar = null;
     let progress = 0;
 
     const cfg = {
@@ -370,7 +362,6 @@
       const groupW = plotW / numBars;
       const barW = Math.max(4, (groupW - cfg.barGap * (numDs + 1)) / numDs);
 
-      /* Grid lines */
       const gridSteps = 5;
       ctx.strokeStyle = hexToRgba(COLORS.slate, 0.15);
       ctx.lineWidth = 1;
@@ -381,7 +372,6 @@
         ctx.moveTo(p.left, gy);
         ctx.lineTo(chart.w - p.right, gy);
         ctx.stroke();
-        /* Y labels */
         ctx.fillStyle = COLORS.textDim;
         ctx.font = `500 10px ${FONT_DATA}`;
         ctx.textAlign = 'right';
@@ -390,7 +380,6 @@
       }
       ctx.setLineDash([]);
 
-      /* X labels */
       ctx.fillStyle = COLORS.textDim;
       ctx.font = `500 11px ${FONT_UI}`;
       ctx.textAlign = 'center';
@@ -400,7 +389,6 @@
         ctx.fillText(lbl, x, chart.h - p.bottom + 10);
       });
 
-      /* Bars */
       const barRects = [];
       data.datasets.forEach((ds, di) => {
         const color = ds.color || PALETTE[di % PALETTE.length];
@@ -412,7 +400,6 @@
 
           barRects.push({ x, y, w: barW, h: barH, di, bi, color, value: v, label: ds.label, category: data.labels[bi] });
 
-          /* Rounded rect */
           ctx.beginPath();
           const r = Math.min(cfg.barRadius, barW / 2, barH);
           if (barH < 1) { ctx.closePath(); return; }
@@ -470,9 +457,6 @@
     return chart;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  3. LineChart
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function LineChart(canvasId, data, options = {}) {
     const chart = new BaseChart(canvasId);
     const ctx = chart.ctx;
@@ -529,7 +513,6 @@
       const mv = maxVal();
       const niceMax = Math.ceil(mv * 1.1);
 
-      /* Grid */
       const gridSteps = 5;
       ctx.strokeStyle = hexToRgba(COLORS.slate, 0.15);
       ctx.lineWidth = 1;
@@ -548,7 +531,6 @@
       }
       ctx.setLineDash([]);
 
-      /* X labels */
       ctx.fillStyle = COLORS.textDim;
       ctx.font = `500 11px ${FONT_UI}`;
       ctx.textAlign = 'center';
@@ -559,7 +541,6 @@
         ctx.fillText(lbl, x, chart.h - p.bottom + 10);
       });
 
-      /* Draw lines with clip for left-to-right reveal */
       const clipX = p.left + plotW * t;
       ctx.save();
       ctx.beginPath();
@@ -570,7 +551,6 @@
         const color = ds.color || PALETTE[di % PALETTE.length];
         const pts = buildPoints(ds, 1);
 
-        /* Gradient fill */
         if (cfg.fill) {
           const grad = ctx.createLinearGradient(0, p.top, 0, p.top + plotH);
           grad.addColorStop(0, hexToRgba(color, 0.25));
@@ -584,7 +564,6 @@
           ctx.fill();
         }
 
-        /* Line */
         ctx.beginPath();
         bezierLine(pts);
         ctx.strokeStyle = color;
@@ -593,7 +572,6 @@
         ctx.lineCap = 'round';
         ctx.stroke();
 
-        /* Hover dots */
         if (hoverIdx >= 0 && hoverIdx < pts.length) {
           const hp = pts[hoverIdx];
           ctx.beginPath();
@@ -611,7 +589,6 @@
       });
       ctx.restore();
 
-      /* Hover vertical line */
       if (hoverIdx >= 0) {
         const x = p.left + (plotW / (n - 1 || 1)) * hoverIdx;
         ctx.beginPath();
@@ -657,9 +634,6 @@
     return chart;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  4. GaugeChart
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function GaugeChart(canvasId, value, max, options = {}) {
     const chart = new BaseChart(canvasId);
     const ctx = chart.ctx;
@@ -667,7 +641,7 @@
 
     const cfg = {
       label: options.label || '',
-      thresholds: options.thresholds || [0.33, 0.66],  // fraction breakpoints
+      thresholds: options.thresholds || [0.33, 0.66], 
       arcWidth: options.arcWidth || 22,
       suffix: options.suffix || '',
       ...options,
@@ -692,7 +666,6 @@
       const ratio  = clamp(value / max, 0, 1);
       const currentAngle = startA + (endA - startA) * ratio * t;
 
-      /* Background arc */
       ctx.beginPath();
       ctx.arc(cx, cy, radius, startA, endA);
       ctx.strokeStyle = hexToRgba(COLORS.slate, 0.18);
@@ -700,7 +673,6 @@
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      /* Gradient arc */
       const grad = ctx.createLinearGradient(cx - radius, cy, cx + radius, cy);
       grad.addColorStop(0, COLORS.rose);
       grad.addColorStop(0.5, COLORS.amber);
@@ -712,7 +684,6 @@
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      /* Needle tip dot */
       const needleX = cx + radius * Math.cos(currentAngle);
       const needleY = cy + radius * Math.sin(currentAngle);
       ctx.beginPath();
@@ -720,7 +691,6 @@
       ctx.fillStyle = hexToRgba(valueColor(ratio * t), 0.3);
       ctx.fill();
 
-      /* Center value */
       const displayVal = Math.round(value * t);
       ctx.fillStyle = COLORS.text;
       ctx.font = `700 ${Math.round(radius * 0.36)}px ${FONT_DATA}`;
@@ -728,14 +698,12 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(displayVal + cfg.suffix, cx, cy - 4);
 
-      /* Label */
       if (cfg.label) {
         ctx.fillStyle = COLORS.textDim;
         ctx.font = `500 ${Math.round(radius * 0.14)}px ${FONT_UI}`;
         ctx.fillText(cfg.label, cx, cy + radius * 0.24);
       }
 
-      /* Min / Max labels */
       ctx.fillStyle = COLORS.textDim;
       ctx.font = `500 10px ${FONT_DATA}`;
       ctx.textAlign = 'center';
@@ -754,9 +722,6 @@
     return chart;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  5. RiskMatrix
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function RiskMatrix(canvasId, risks, options = {}) {
     const chart = new BaseChart(canvasId);
     const ctx = chart.ctx;
@@ -772,12 +737,11 @@
       ...options,
     };
 
-    /* Risk score → color */
     function cellColor(li, im) {
       const score = (li + 1) * (im + 1);
       if (score <= 4)  return hexToRgba(COLORS.emerald, 0.55);
       if (score <= 9)  return hexToRgba(COLORS.amber, 0.40);
-      if (score <= 15) return hexToRgba('#f97316', 0.50);  // orange
+      if (score <= 15) return hexToRgba('#f97316', 0.50); 
       return hexToRgba(COLORS.rose, 0.55);
     }
 
@@ -792,7 +756,6 @@
       const cellW = gridW / cfg.size;
       const cellH = gridH / cfg.size;
 
-      /* Cells */
       for (let li = 0; li < cfg.size; li++) {
         for (let im = 0; im < cfg.size; im++) {
           const x = p.left + im * cellW;
@@ -801,14 +764,12 @@
           ctx.fillStyle = cellColor(li, im);
           ctx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
           ctx.globalAlpha = 1;
-          /* cell border */
           ctx.strokeStyle = hexToRgba(COLORS.slate, 0.15);
           ctx.lineWidth = 1;
           ctx.strokeRect(x + 1, y + 1, cellW - 2, cellH - 2);
         }
       }
 
-      /* Y-axis labels (Likelihood) */
       ctx.fillStyle = COLORS.textDim;
       ctx.font = `500 10px ${FONT_UI}`;
       ctx.textAlign = 'right';
@@ -818,7 +779,6 @@
         ctx.fillText(cfg.likelihoodLabels[li], p.left - 8, y);
       }
 
-      /* X-axis labels (Impact) */
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       for (let im = 0; im < cfg.size; im++) {
@@ -826,7 +786,6 @@
         ctx.fillText(cfg.impactLabels[im], x, chart.h - p.bottom + 8);
       }
 
-      /* Axis titles */
       ctx.fillStyle = COLORS.text;
       ctx.font = `600 12px ${FONT_UI}`;
       ctx.textAlign = 'center';
@@ -837,7 +796,6 @@
       ctx.fillText('Likelihood →', 0, 0);
       ctx.restore();
 
-      /* Plot risk dots */
       risks.forEach(r => {
         const li = clamp(r.likelihood - 1, 0, cfg.size - 1);
         const im = clamp(r.impact - 1, 0, cfg.size - 1);
@@ -856,7 +814,6 @@
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        /* Tiny label */
         if (cellW > 50) {
           ctx.fillStyle = COLORS.bg;
           ctx.font = `700 9px ${FONT_DATA}`;
@@ -922,9 +879,6 @@
     return chart;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  6. HeatMap
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function HeatMap(canvasId, data, options = {}) {
     const chart = new BaseChart(canvasId);
     const ctx = chart.ctx;
@@ -987,7 +941,6 @@
             ctx.strokeRect(x + 1, y + 1, cellW - 2, cellH - 2);
           }
 
-          /* Value text inside cell */
           if (cellW > 36 && cellH > 22) {
             ctx.fillStyle = ratio > 0.5 ? COLORS.text : COLORS.textDim;
             ctx.font = `600 10px ${FONT_DATA}`;
@@ -1000,7 +953,6 @@
         }
       }
 
-      /* Row labels */
       ctx.fillStyle = COLORS.textDim;
       ctx.font = `500 10px ${FONT_UI}`;
       ctx.textAlign = 'right';
@@ -1009,7 +961,6 @@
         ctx.fillText(lbl, p.left - 8, p.top + i * cellH + cellH / 2);
       });
 
-      /* Column labels */
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       data.cols.forEach((lbl, i) => {
@@ -1055,9 +1006,6 @@
     return chart;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  7. RadarChart
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function RadarChart(canvasId, data, options = {}) {
     const chart = new BaseChart(canvasId);
     const ctx = chart.ctx;
@@ -1082,7 +1030,6 @@
       const maxV = data.maxValue || Math.max(...data.values, 1);
       const angleStep = (Math.PI * 2) / n;
 
-      /* Rings */
       for (let r = 1; r <= cfg.rings; r++) {
         const rr = (radius / cfg.rings) * r;
         ctx.beginPath();
@@ -1097,7 +1044,6 @@
         ctx.stroke();
       }
 
-      /* Spokes */
       for (let i = 0; i < n; i++) {
         const a = -Math.PI / 2 + angleStep * i;
         ctx.beginPath();
@@ -1108,7 +1054,6 @@
         ctx.stroke();
       }
 
-      /* Data polygon */
       ctx.beginPath();
       for (let i = 0; i <= n; i++) {
         const idx = i % n;
@@ -1128,7 +1073,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      /* Dots on vertices */
       for (let i = 0; i < n; i++) {
         const a = -Math.PI / 2 + angleStep * i;
         const v = (data.values[i] / maxV) * radius * t;
@@ -1143,7 +1087,6 @@
         ctx.stroke();
       }
 
-      /* Labels */
       ctx.fillStyle = COLORS.textDim;
       ctx.font = `500 11px ${FONT_UI}`;
       ctx.textAlign = 'center';
@@ -1165,9 +1108,6 @@
     return chart;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  8. AnimatedCounter
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function AnimatedCounter(elementId, targetValue, options = {}) {
     const el = typeof elementId === 'string'
       ? document.getElementById(elementId)
@@ -1218,9 +1158,6 @@
     };
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  9. Sparkline
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function Sparkline(canvasId, values, color) {
     const chart = new BaseChart(canvasId);
     const ctx = chart.ctx;
@@ -1248,13 +1185,11 @@
         };
       }
 
-      /* Clip for animation */
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, chart.w * t, chart.h);
       ctx.clip();
 
-      /* Gradient fill */
       const grad = ctx.createLinearGradient(0, 0, 0, chart.h);
       grad.addColorStop(0, hexToRgba(color, 0.2));
       grad.addColorStop(1, hexToRgba(color, 0));
@@ -1273,7 +1208,6 @@
       ctx.fillStyle = grad;
       ctx.fill();
 
-      /* Line */
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y);
       for (let i = 0; i < n - 1; i++) {
@@ -1288,7 +1222,6 @@
 
       ctx.restore();
 
-      /* End dot */
       if (t > 0.9) {
         ctx.beginPath();
         ctx.arc(last.x, last.y, 2.5, 0, Math.PI * 2);
@@ -1308,9 +1241,6 @@
     return chart;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  10. StackedBar (horizontal)
-   * ═══════════════════════════════════════════════════════════════════════════ */
   function StackedBar(canvasId, data, options = {}) {
     const chart = new BaseChart(canvasId);
     const ctx = chart.ctx;
@@ -1364,7 +1294,6 @@
             ctx.fillStyle = isHover ? color : hexToRgba(color, 0.78);
             if (isHover) { ctx.shadowColor = color; ctx.shadowBlur = 10; }
 
-            /* Simple rounded rect for first & last segments */
             const isFirst = di === 0;
             const isLast = di === data.datasets.length - 1 || data.datasets.slice(di + 1).every(d => (d.values[bi] || 0) === 0);
             const r = cfg.barRadius;
@@ -1387,7 +1316,6 @@
           x += segW;
         });
 
-        /* Row label */
         ctx.fillStyle = COLORS.textDim;
         ctx.font = `500 11px ${FONT_UI}`;
         ctx.textAlign = 'right';
@@ -1397,7 +1325,6 @@
 
       chart._segments = segments;
 
-      /* Legend */
       const legendY = p.top + data.labels.length * (cfg.barHeight + cfg.barGap) + 16;
       let lx = p.left;
       data.datasets.forEach((ds, di) => {
@@ -1452,9 +1379,6 @@
     return chart;
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-   *  Public API
-   * ═══════════════════════════════════════════════════════════════════════════ */
   window.Charts = {
     COLORS,
     PALETTE,

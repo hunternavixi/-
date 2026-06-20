@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="SENTINEL — Enterprise Data Governance Platform. Unified classification, DLP, access control, compliance, risk assessment, and lifecycle management.">
-  <meta name="theme-color" content="#0a0e27">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#f4f2ed">
+  <meta name="color-scheme" content="light">
   <title>SENTINEL | Enterprise Data Governance</title>
 
   <!-- Google Fonts -->
@@ -18,7 +18,32 @@
 </head>
 <body>
 
-  <div class="app-container">
+  <!-- ====================================================
+       LOGIN VIEW
+       ==================================================== -->
+  <div id="login-view" class="login-overlay">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="logo-icon">S</div>
+        <h2>SENTINEL</h2>
+        <p>Enterprise Data Governance</p>
+      </div>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-username">Employee ID</label>
+          <input type="text" id="login-username" class="form-control" placeholder="e.g. E001" required>
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" class="form-control" placeholder="Enter password (password123)" required>
+        </div>
+        <div id="login-error" class="login-error text-rose" style="display: none; margin-bottom: 12px; font-size: 13px;"></div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: var(--space-md);">Authenticate Session</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-container" style="display: none;">
 
     <!-- ====================================================
          SIDEBAR
@@ -27,7 +52,7 @@
 
       <!-- Logo -->
       <div class="sidebar-logo">
-        <span class="logo-icon" aria-hidden="true"></span>
+        <span class="logo-icon" aria-hidden="true">S</span>
         <div>
           <h1 class="logo-title">SENTINEL</h1>
           <p class="logo-subtitle">Enterprise Data Governance</p>
@@ -37,37 +62,50 @@
       <!-- Navigation -->
       <nav class="sidebar-nav">
         <a class="nav-item active" data-section="dashboard" href="#dashboard" role="link" aria-current="page">
-          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">D</span>
           <span class="nav-text">Dashboard</span>
         </a>
         <a class="nav-item" data-section="classification" href="#classification" role="link">
-          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">C</span>
           <span class="nav-text">Classification</span>
         </a>
         <a class="nav-item" data-section="dlp" href="#dlp" role="link">
-          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">P</span>
           <span class="nav-text">DLP Policies</span>
         </a>
         <a class="nav-item" data-section="access" href="#access" role="link">
-          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">A</span>
           <span class="nav-text">Access Control</span>
         </a>
         <a class="nav-item" data-section="compliance" href="#compliance" role="link">
-          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">R</span>
           <span class="nav-text">Compliance</span>
         </a>
         <a class="nav-item" data-section="risk" href="#risk" role="link">
-          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">X</span>
           <span class="nav-text">Risk Assessment</span>
         </a>
         <a class="nav-item" data-section="lifecycle" href="#lifecycle" role="link">
-          <span class="nav-icon" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">L</span>
           <span class="nav-text">Lifecycle</span>
+        </a>
+        <a class="nav-item" data-section="simulator" href="#simulator" role="link">
+          <span class="nav-icon" aria-hidden="true">S</span>
+          <span class="nav-text">Simulator</span>
         </a>
       </nav>
 
       <!-- Footer -->
       <div class="sidebar-footer">
+        <div class="user-profile" style="margin-bottom: var(--space-md); padding-bottom: var(--space-md); border-bottom: 1px solid rgba(255,255,255,0.1);">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <p id="auth-user-name" style="font-weight: 600; color: #fff; font-size: 13px;">Guest</p>
+              <p id="auth-user-role" style="color: rgba(255,255,255,0.6); font-size: 11px;">Unknown Role</p>
+            </div>
+            <button id="btn-logout" class="btn btn--danger btn--sm" style="padding: 4px 8px; font-size: 11px;">Logout</button>
+          </div>
+        </div>
         <p>SENTINEL v1.0</p>
         <p>&copy; 2025 Enterprise Security</p>
       </div>
@@ -87,6 +125,46 @@
         <div class="section-header">
           <h2>Executive Dashboard</h2>
           <p class="section-subtitle">Enterprise Data Governance Overview</p>
+        </div>
+
+        <div class="card mt-md mb-lg" style="padding: var(--space-md); border-left: 4px solid var(--accent-blue); background: var(--bg-glass);">
+          <h4 style="margin-bottom: 8px; color: var(--accent-blue);">Math Formula Guide</h4>
+          <p class="text-secondary" style="font-size: 0.9rem; margin-bottom: 0;">
+            Dashboard metrics are aggregated across the entire platform. <br>
+            <strong>Classification Coverage</strong> = <code>(Classified Assets / Total Assets) * 100</code>.<br>
+            <strong>Risk Score</strong> = Normalized to a 1-5 scale <code>(Total Inherent Score / Number of Risks / 25 * 5)</code>.
+          </p>
+        </div>
+
+        <!-- NEW REAL DATA SCANNER -->
+        <div class="card mb-lg" style="border: 1px solid var(--accent-emerald);">
+          <div class="card-header" style="border-bottom: 1px solid var(--border-medium); padding-bottom: var(--space-sm);">
+            <h3 class="card-title" style="color: var(--accent-emerald); display: flex; align-items: center; gap: 8px;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              Real Data Scanner Engine
+            </h3>
+          </div>
+          <div style="padding: var(--space-md);">
+            <p class="text-secondary" style="margin-bottom: var(--space-md); font-size: 13px;">Upload a physical PDF, Word Document (DOCX), or Text file. The backend engine will parse the document, evaluate it against Data Loss Prevention (DLP) policies, classify the file, and automatically generate real security risks if sensitive Data (Credit Cards, Passwords, etc.) is detected.</p>
+            
+            <form id="scanner-form" style="display: flex; gap: var(--space-md); align-items: center;">
+              <input type="file" id="scanner-file" accept=".pdf,.txt,.docx" required style="flex-grow: 1; padding: 8px; background: var(--bg-primary); border: 1px dashed var(--border-medium); border-radius: var(--radius-sm); color: var(--text-primary); cursor: pointer;">
+              <select id="scanner-engine" class="input" style="width: auto;">
+                <option value="Regex">Regex Engine</option>
+                <option value="NLP">NLP AI Engine</option>
+              </select>
+              <button type="submit" class="btn btn--primary" id="btn-scan" style="white-space: nowrap;">Scan Document</button>
+            </form>
+            
+            <div id="scanner-loading" style="display: none; margin-top: var(--space-md); color: var(--accent-gold); font-size: 13px;">
+              <svg style="animation: spin 1s linear infinite; margin-right: 8px; vertical-align: middle;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2v4"></path></svg>
+              Extracting text and running DLP Engine...
+            </div>
+            
+            <div id="scanner-results" style="display: none; margin-top: var(--space-md); padding: var(--space-md); background: var(--bg-primary); border-radius: var(--radius-sm); border-left: 3px solid var(--accent-emerald);">
+              <!-- Populated by JS -->
+            </div>
+          </div>
         </div>
 
         <!-- KPI Row -->
@@ -154,6 +232,15 @@
           <p class="section-subtitle">4-Tier Classification Taxonomy &amp; Auto-Classifier</p>
         </div>
 
+        <div class="card mt-md mb-lg" style="padding: var(--space-md); border-left: 4px solid var(--accent-blue); background: var(--bg-glass);">
+          <h4 style="margin-bottom: 8px; color: var(--accent-blue);">Math Formula Guide</h4>
+          <p class="text-secondary" style="font-size: 0.9rem; margin-bottom: 0;">
+            The Auto-Classifier computes a <strong>Confidence Score</strong> using the formula: <br>
+            <code>Confidence = Math.min(0.99, 0.4 + (Keyword Density * 30) + (Max Weighted Score / 20))</code>.<br>
+            This establishes a 40% baseline, increases proportionally with keyword density and the weighted classification score, and is capped at a maximum of 99%.
+          </p>
+        </div>
+
         <!-- KPI Row -->
         <div class="kpi-grid" id="classification-kpis"></div>
 
@@ -187,8 +274,11 @@
         <div class="card card--bordered mt-lg">
           <div class="card-header">
             <h3>Document Inventory</h3>
-            <div class="search-bar">
-              <input type="text" id="doc-search" class="form-input" placeholder="Search documents..." aria-label="Search document inventory">
+            <div class="flex gap-sm align-center">
+              <div class="search-bar">
+                <input type="text" id="doc-search" class="form-input" placeholder="Search documents..." aria-label="Search document inventory">
+              </div>
+              <button id="add-doc-btn" class="btn btn--primary btn--sm" aria-label="Add new document">+ Add File</button>
             </div>
           </div>
           <div class="card-body">
@@ -206,6 +296,14 @@
         <div class="section-header">
           <h2>DLP Policy Manager</h2>
           <p class="section-subtitle">Data Loss Prevention — Endpoint, Network &amp; Cloud</p>
+        </div>
+
+        <div class="card mt-md mb-lg" style="padding: var(--space-md); border-left: 4px solid var(--accent-blue); background: var(--bg-glass);">
+          <h4 style="margin-bottom: 8px; color: var(--accent-blue);">Math Formula Guide</h4>
+          <p class="text-secondary" style="font-size: 0.9rem; margin-bottom: 0;">
+            <strong>Policy Effectiveness</strong> is calculated inversely to its false positive rate:<br>
+            <code>Effectiveness = (1 - False Positive Rate) * 100%</code>.
+          </p>
         </div>
 
         <!-- KPI Row -->
@@ -264,6 +362,14 @@
           <p class="section-subtitle">Role-Based Access Control (RBAC) &amp; Privilege Analysis</p>
         </div>
 
+        <div class="card mt-md mb-lg" style="padding: var(--space-md); border-left: 4px solid var(--accent-blue); background: var(--bg-glass);">
+          <h4 style="margin-bottom: 8px; color: var(--accent-blue);">Math Formula Guide</h4>
+          <p class="text-secondary" style="font-size: 0.9rem; margin-bottom: 0;">
+            <strong>Over-Privileged Roles</strong> are identified logically rather than mathematically:<br>
+            The system checks if a role has <code>write</code>, <code>delete</code>, or <code>share</code> permissions on a classification level strictly higher than its predefined expected baseline.
+          </p>
+        </div>
+
         <!-- KPI Row -->
         <div class="kpi-grid" id="access-kpis"></div>
 
@@ -274,6 +380,16 @@
           </div>
           <div class="card-body">
             <div id="access-matrix-container" role="table" aria-label="Role-Based Access Control permission matrix"></div>
+          </div>
+        </div>
+
+        <!-- Employee Directory for Admin Controls -->
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>Employee Directory</h3>
+          </div>
+          <div class="card-body">
+            <div id="employee-directory-container" role="table" aria-label="Employee Directory"></div>
           </div>
         </div>
 
@@ -307,6 +423,14 @@
         <div class="section-header">
           <h2>Compliance Center</h2>
           <p class="section-subtitle">KVKK (Law 6698) &amp; GDPR Compliance Tracking</p>
+        </div>
+
+        <div class="card mt-md mb-lg" style="padding: var(--space-md); border-left: 4px solid var(--accent-blue); background: var(--bg-glass);">
+          <h4 style="margin-bottom: 8px; color: var(--accent-blue);">Math Formula Guide</h4>
+          <p class="text-secondary" style="font-size: 0.9rem; margin-bottom: 0;">
+            <strong>Compliance Progress Score</strong> is calculated as the arithmetic mean of individual items:<br>
+            <code>Overall Score = Σ(Item Progress %) / Total Items</code>.
+          </p>
         </div>
 
         <!-- Gauges -->
@@ -368,6 +492,14 @@
           <p class="section-subtitle">5×5 Risk Matrix, STRIDE Threat Modeling &amp; Risk Register</p>
         </div>
 
+        <div class="card mt-md mb-lg" style="padding: var(--space-md); border-left: 4px solid var(--accent-blue); background: var(--bg-glass);">
+          <h4 style="margin-bottom: 8px; color: var(--accent-blue);">Math Formula Guide</h4>
+          <p class="text-secondary" style="font-size: 0.9rem; margin-bottom: 0;">
+            <strong>Weighted Risk Score</strong> = <code>(Sensitivity × 0.35) + (Accessibility × 0.25) + (Regulatory × 0.20) + (Volume × 0.10) + (Age × 0.10)</code>.<br>
+            Overall inherent and residual averages are normalized from a 25-point scale (<code>Likelihood (1-5) × Impact (1-5)</code>) down to a 5-point scale.
+          </p>
+        </div>
+
         <!-- KPI Row -->
         <div class="kpi-grid" id="risk-kpis"></div>
 
@@ -409,16 +541,8 @@
           </div>
         </div>
 
-        <!-- Trend + Department Heatmap -->
-        <div class="grid-2 mt-lg">
-          <div class="card card--bordered">
-            <div class="card-header">
-              <h3>Risk Trend (12 Months)</h3>
-            </div>
-            <div class="card-body">
-              <canvas id="chart-risk-trend" aria-label="Line chart showing 12-month risk trend"></canvas>
-            </div>
-          </div>
+        <!-- Department Heatmap -->
+        <div class="mt-lg">
           <div class="card card--bordered">
             <div class="card-header">
               <h3>Department Risk Heatmap</h3>
@@ -439,6 +563,13 @@
         <div class="section-header">
           <h2>Data Governance Lifecycle</h2>
           <p class="section-subtitle">7-Stage Lifecycle Management &amp; Maturity Assessment</p>
+        </div>
+
+        <div class="card mt-md mb-lg" style="padding: var(--space-md); border-left: 4px solid var(--accent-blue); background: var(--bg-glass);">
+          <h4 style="margin-bottom: 8px; color: var(--accent-blue);">Math Formula Guide</h4>
+          <p class="text-secondary" style="font-size: 0.9rem; margin-bottom: 0;">
+            <strong>Maturity Assessment Score (1-5)</strong> starts at a baseline of <code>3</code>, adds <code>+1</code> for having 3+ policies, adds another <code>+1</code> for 5+ policies, and subtracts <code>-1</code> if there are 3+ open related risks. The final score is clamped between 1 and 5.
+          </p>
         </div>
 
         <!-- Lifecycle Diagram -->
@@ -472,6 +603,61 @@
           </div>
         </div>
 
+      </section>
+
+      <!-- ====================================================
+           SIMULATOR
+           ==================================================== -->
+      <section id="simulator" class="section" aria-label="Endpoint Event Simulator">
+        <div class="section-header">
+          <div>
+            <h2 class="title text-gradient">Endpoint Event Simulator</h2>
+            <p class="subtitle mt-sm">Simulate real-time DLP events like emails or chat messages. The backend REST API will evaluate the text dynamically.</p>
+          </div>
+        </div>
+
+        <div class="card card--bordered mt-lg">
+          <div class="card-header">
+            <h3>Trigger Event</h3>
+          </div>
+          <div class="card-body">
+            <form id="simulator-form" style="display: flex; flex-direction: column; gap: var(--space-md);">
+              <div style="display: flex; gap: var(--space-md);">
+                <div style="flex: 1;">
+                  <label for="sim-type" style="display: block; font-size: 14px; margin-bottom: 8px;">Event Type</label>
+                  <select id="sim-type" class="input" style="width: 100%;">
+                    <option value="Email">Send Email</option>
+                    <option value="Chat">Chat Message</option>
+                  </select>
+                </div>
+                <div style="flex: 1;">
+                  <label for="sim-sender" style="display: block; font-size: 14px; margin-bottom: 8px;">Sender ID</label>
+                  <input type="text" id="sim-sender" class="input" style="width: 100%;" value="E005" />
+                </div>
+                <div style="flex: 1;">
+                  <label for="sim-engine" style="display: block; font-size: 14px; margin-bottom: 8px;">Detection Engine</label>
+                  <select id="sim-engine" class="input" style="width: 100%;">
+                    <option value="Regex">Regex (Deterministic)</option>
+                    <option value="NLP">NLP (Machine Learning)</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div>
+                <label for="sim-content" style="display: block; font-size: 14px; margin-bottom: 8px;">Message / File Content</label>
+                <textarea id="sim-content" class="input" rows="4" style="width: 100%; resize: vertical;" placeholder="Type your simulated message here..."></textarea>
+              </div>
+
+              <div>
+                <button type="submit" class="btn btn--primary" style="padding: 10px 24px;">Send Event to Backend</button>
+              </div>
+            </form>
+            
+            <div id="sim-result" class="mt-lg" style="display: none; padding: var(--space-md); border-radius: var(--radius-md); background: var(--bg-glass);">
+              <!-- Result injected via JS -->
+            </div>
+          </div>
+        </div>
       </section>
 
     </main>

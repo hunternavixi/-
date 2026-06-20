@@ -1,0 +1,27 @@
+CONFIDENTIAL EMPLOYEE DATA
+
+This file contains internal system credentials and employee background data.
+Do not distribute.
+
+--- Database Access ---
+Production Database String:
+mysql://admin:P@ssw0rd2026!@db.internal.corp:3306/sentinel
+
+API Key:
+api_key="sk_live_1234567890abcdef1234567890abcdef"
+
+--- Employee Records ---
+
+Name: Ahmet Yılmaz
+TCKN: 12345678901
+Role: Head of IT
+
+Name: Ayşe Demir
+TCKN: 98765432109
+Role: Head of HR
+Corporate Credit Card: 4502 1234 5678 9012
+
+Name: Mehmet Kaya
+Role: Finance Manager
+Corporate Credit Card: 5500-0000-0000-0000
+IBAN: TR120000000000000000000000
